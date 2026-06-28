@@ -1,3 +1,4 @@
+import fs from "fs";
 import { extractTextFromPdf } from "../services/pdfService.js";
 import { extractTextFromImage } from "../services/ocrService.js";
 
@@ -10,13 +11,20 @@ export const parsePdfResume = async (req, res, next) => {
       });
     }
 
-    const text = await extractTextFromPdf(req.file.buffer);
+    const text = await extractTextFromPdf(req.file.path);
+
+    if (req.file.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
 
     return res.status(200).json({
       success: true,
       text
     });
   } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
     next(error);
   }
 };
