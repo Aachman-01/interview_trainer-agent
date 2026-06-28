@@ -19,6 +19,15 @@ const Home = () => {
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
   const [resumeText, setResumeText] = useState("");
+  const [isResumeExtracted, setIsResumeExtracted] = useState(false);
+
+  const handleFileSelect = (selectedFile) => {
+    setFile(selectedFile);
+    setResumeText("");
+    setResult(null);
+    setError("");
+    setIsResumeExtracted(false);
+  };
 
   const onParseResume = async () => {
     if (!file) return;
@@ -27,14 +36,24 @@ const Home = () => {
       setLoading(true);
       setError("");
       setResult(null);
+      setIsResumeExtracted(false);
 
       const isPdf = file.type === "application/pdf";
       const response = isPdf
         ? await parsePdfResume(file)
         : await parseImageResume(file);
 
-      setResumeText(response?.text || "");
+      const extractedText = response?.text || "";
+      setResumeText(extractedText);
+
+      if (extractedText.trim()) {
+        setIsResumeExtracted(true);
+      } else {
+        setError("No text could be extracted from the uploaded resume.");
+      }
     } catch (err) {
+      setResumeText("");
+      setIsResumeExtracted(false);
       setError(err.response?.data?.message || "Failed to parse resume.");
     } finally {
       setLoading(false);
@@ -43,7 +62,7 @@ const Home = () => {
 
   const onGenerate = async () => {
     if (!resumeText.trim()) {
-      setError("Please extract or enter resume text first.");
+      setError("Please extract resume text first.");
       return;
     }
 
@@ -81,7 +100,7 @@ const Home = () => {
       <section className="workspace-grid">
         <ResumeUpload
           file={file}
-          setFile={setFile}
+          setFile={handleFileSelect}
           onParseResume={onParseResume}
           loading={loading}
         />
@@ -101,9 +120,14 @@ const Home = () => {
             onChange={(e) => setResumeText(e.target.value)}
             rows="14"
             placeholder="Your extracted resume text will appear here..."
+            disabled={!isResumeExtracted}
           />
 
-          <button className="primary-btn generate-btn" onClick={onGenerate} disabled={loading}>
+          <button
+            className="primary-btn generate-btn"
+            onClick={onGenerate}
+            disabled={loading || !isResumeExtracted}
+          >
             {loading ? "Generating..." : "Generate Interview Set"}
           </button>
         </section>
@@ -116,7 +140,10 @@ const Home = () => {
       {result && (
         <section className="results">
           <div className="result-top-grid">
-            <ProfileCard profileType={result.profileType} experience={result.experienceLevel} />
+            <ProfileCard
+              profileType={result.profileType}
+              experience={result.experienceLevel}
+            />
             <ScoreCard data={result} />
           </div>
 
