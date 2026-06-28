@@ -1,5 +1,6 @@
 import express from "express";
 import multer from "multer";
+import fs from "fs";
 import { extractTextFromPdf } from "../services/pdfService.js";
 import {
   extractTextFromImage,
@@ -29,11 +30,18 @@ router.post("/pdf", pdfUpload.single("file"), async (req, res, next) => {
       text = cleanResumeText(rawText);
     }
 
+    if (req.file.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
+
     return res.status(200).json({
       success: true,
       text
     });
   } catch (error) {
+    if (req.file?.path && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path);
+    }
     next(error);
   }
 });

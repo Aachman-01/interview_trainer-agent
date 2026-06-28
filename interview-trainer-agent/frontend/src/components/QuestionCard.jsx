@@ -1,23 +1,42 @@
+import { useState } from "react";
 import AnswerBlock from "./AnswerBlock";
+import CopyButton from "./CopyButton";
 
 const QuestionCard = ({ item, index }) => {
-  const handleCopy = async () => {
-    const text = `Question: ${item.question}\nAnswer: ${item.answer}`;
-    await navigator.clipboard.writeText(text);
-  };
+  const [showAnswer, setShowAnswer] = useState(false);
+
+  const copyText = `Question: ${item.question}\nAnswer: ${item.answer}`;
 
   return (
     <article className="question-card">
       <div className="question-head">
         <h3>Question {index + 1}</h3>
-        <button className="copy-btn" onClick={handleCopy}>
-          Copy
-        </button>
+
+        <div className="question-actions">
+          <button
+            className="toggle-btn"
+            onClick={() => setShowAnswer((prev) => !prev)}
+            aria-expanded={showAnswer}
+            type="button"
+          >
+            {showAnswer ? "Hide" : "Show"}
+          </button>
+
+          <CopyButton text={copyText} />
+        </div>
       </div>
+
       <p className="question">{item.question}</p>
-      <AnswerBlock answer={item.answer} />
+
+      {showAnswer ? (
+        <div className="answer-wrap">
+          <AnswerBlock answer={item.answer} />
+        </div>
+      ) : (
+        <div className="answer-collapsed">Answer hidden — click Show to reveal</div>
+      )}
     </article>
   );
 };
 
-export default QuestionCard;
+export default QuestionCard;  

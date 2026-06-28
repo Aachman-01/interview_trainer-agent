@@ -1,23 +1,43 @@
 export const normalizeInterviewResponse = (payload) => {
   const raw = payload?.data ?? payload ?? {};
 
+  let normalizedRaw = raw;
+
+  if (typeof raw.output === "string") {
+    try {
+      const parsed = JSON.parse(raw.output);
+      normalizedRaw = { ...raw, ...parsed };
+    } catch {
+      normalizedRaw = raw;
+    }
+  }
+
   const profileType =
-    raw.profileType ||
-    raw.profile ||
-    raw.role ||
-    raw.jobRole ||
+    normalizedRaw.profileType ||
+    normalizedRaw.profile ||
+    normalizedRaw.role ||
+    normalizedRaw.jobRole ||
     "Candidate";
 
-  const score =
-    raw.score ||
-    raw.resumeScore ||
-    raw.matchScore ||
+  const experienceLevel =
+    normalizedRaw.experienceLevel ||
+    normalizedRaw.experience ||
+    normalizedRaw.level ||
+    "";
+
+  const resumeScore =
+    normalizedRaw.resumeScore ??
+    normalizedRaw.score ??
+    normalizedRaw.matchScore ??
     0;
 
-  const breakdown = raw.breakdown || {};
+  const breakdown =
+    normalizedRaw.scoreBreakdown ||
+    normalizedRaw.breakdown ||
+    {};
 
-  const questions = Array.isArray(raw.questions)
-    ? raw.questions.map((item, index) => {
+  const questions = Array.isArray(normalizedRaw.questions)
+    ? normalizedRaw.questions.map((item, index) => {
         if (typeof item === "string") {
           return {
             id: index + 1,
@@ -34,13 +54,14 @@ export const normalizeInterviewResponse = (payload) => {
       })
     : [];
 
-  const suggestions = Array.isArray(raw.suggestions)
-    ? raw.suggestions
+  const suggestions = Array.isArray(normalizedRaw.suggestions)
+    ? normalizedRaw.suggestions
     : [];
 
   return {
     profileType,
-    score,
+    experienceLevel,
+    resumeScore,
     breakdown,
     questions,
     suggestions

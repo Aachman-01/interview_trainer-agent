@@ -1,9 +1,9 @@
 import { useState } from "react";
 import Header from "../components/Header";
 import ResumeUpload from "../components/ResumeUpload";
-import RoleForm from "../components/RoleForm";
 import LoadingSpinner from "../components/LoadingSpinner";
 import ScoreCard from "../components/ScoreCard";
+import ProfileCard from "../components/ProfileCard";
 import QuestionCard from "../components/QuestionCard";
 import SuggestionsPanel from "../components/SuggestionsPanel";
 import {
@@ -18,18 +18,7 @@ const Home = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
-
-  const [formData, setFormData] = useState({
-    name: "",
-    location: "",
-    education: "",
-    experienceLevel: "",
-    jobRole: "",
-    skills: "",
-    projects: "",
-    certifications: "",
-    resumeText: ""
-  });
+  const [resumeText, setResumeText] = useState("");
 
   const onParseResume = async () => {
     if (!file) return;
@@ -37,16 +26,14 @@ const Home = () => {
     try {
       setLoading(true);
       setError("");
+      setResult(null);
 
       const isPdf = file.type === "application/pdf";
       const response = isPdf
         ? await parsePdfResume(file)
         : await parseImageResume(file);
 
-      setFormData((prev) => ({
-        ...prev,
-        resumeText: response?.text || ""
-      }));
+      setResumeText(response?.text || "");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to parse resume.");
     } finally {
@@ -55,16 +42,17 @@ const Home = () => {
   };
 
   const onGenerate = async () => {
+    if (!resumeText.trim()) {
+      setError("Please extract or enter resume text first.");
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
       setResult(null);
 
-      const payload = {
-        ...formData
-      };
-
-      const response = await generateInterviewQuestions(payload);
+      const response = await generateInterviewQuestions({ resumeText });
       const normalized = normalizeInterviewResponse(response);
 
       setResult(normalized);
@@ -79,17 +67,18 @@ const Home = () => {
     <main className="page">
       <Header />
 
-      <section className="hero-panel">
+      <section className="hero-panel glass-panel glass-panel-hero">
         <div className="hero-copy">
-          <h2>Resume input to interview output in one flow</h2>
-          <p>
-            Extract resume text, detect your likely role, and generate interview
-            questions with short, practice-ready answers.
+          <p className="hero-kicker">Minimal premium interview workspace</p>
+          <h2>Extract your resume and generate polished interview practice in one flow</h2>
+          <p className="muted hero-description">
+            Upload a PDF or image resume, extract the text, and generate focused
+            interview questions, short answers, and practical suggestions.
           </p>
         </div>
       </section>
 
-      <div className="layout">
+      <section className="workspace-grid">
         <ResumeUpload
           file={file}
           setFile={setFile}
@@ -97,13 +86,28 @@ const Home = () => {
           loading={loading}
         />
 
-        <RoleForm
-          formData={formData}
-          setFormData={setFormData}
-          onGenerate={onGenerate}
-          loading={loading}
-        />
-      </div>
+        <section className="card editor-card">
+          <div className="editor-head">
+            <div>
+              <h2>Extracted Resume Text</h2>
+              <p className="muted">
+                Review the extracted content, make quick edits if needed, and generate your interview set.
+              </p>
+            </div>
+          </div>
+
+          <textarea
+            value={resumeText}
+            onChange={(e) => setResumeText(e.target.value)}
+            rows="14"
+            placeholder="Your extracted resume text will appear here..."
+          />
+
+          <button className="primary-btn generate-btn" onClick={onGenerate} disabled={loading}>
+            {loading ? "Generating..." : "Generate Interview Set"}
+          </button>
+        </section>
+      </section>
 
       {loading && <LoadingSpinner />}
 
@@ -111,28 +115,27 @@ const Home = () => {
 
       {result && (
         <section className="results">
-          <ScoreCard
-            profileType={result.profileType}
-            score={result.score}
-            breakdown={result.breakdown}
-          />
+          <div className="result-top-grid">
+            <ProfileCard profileType={result.profileType} experience={result.experienceLevel} />
+            <ScoreCard data={result} />
+          </div>
 
           <section className="results-group">
             <div className="section-head">
               <h2>Interview Questions</h2>
               <p className="muted">
-                Practice these answers aloud and replace generic parts with your real project details.
+                Practice these answers aloud and refine them using your real project details.
               </p>
             </div>
-            <ScoreCard data={result} />
+
             <div className="questions-grid">
-              {result.questions.map((item, index) => (
+              {result.questions?.map((item, index) => (
                 <QuestionCard key={item.id || index} item={item} index={index} />
               ))}
             </div>
           </section>
 
-          <SuggestionsPanel suggestions={result.suggestions} />
+          <SuggestionsPanel suggestions={result.suggestions || []} />
         </section>
       )}
     </main>

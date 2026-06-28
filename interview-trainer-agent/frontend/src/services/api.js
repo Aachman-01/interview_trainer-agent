@@ -8,10 +8,7 @@ export const parsePdfResume = async (file) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const { data } = await API.post("/parse/pdf", formData, {
-    headers: { "Content-Type": "multipart/form-data" }
-  });
-
+  const { data } = await API.post("/parse/pdf", formData);
   return data;
 };
 
@@ -19,10 +16,7 @@ export const parseImageResume = async (file) => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const { data } = await API.post("/parse/image", formData, {
-    headers: { "Content-Type": "multipart/form-data" }
-  });
-
+  const { data } = await API.post("/parse/image", formData);
   return data;
 };
 
