@@ -14,7 +14,6 @@
     "express": "^5.2.1",
     "multer": "^2.2.0",
     "pdf-parse-debugging-disabled": "^1.1.1",
-    "pdf-poppler": "^0.2.3",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
